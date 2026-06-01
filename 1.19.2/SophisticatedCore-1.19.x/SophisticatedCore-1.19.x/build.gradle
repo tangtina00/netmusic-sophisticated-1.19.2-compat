@@ -184,7 +184,12 @@ sonar {
 }
 
 def sharedChangelogScript = file('../../MultiWorkspace1.20.1/gradle/changelog.gradle')
-apply from: sharedChangelogScript.exists() ? sharedChangelogScript : 'https://raw.githubusercontent.com/P3pp3rF1y/MultiWorkspace/1.20.x/gradle/changelog.gradle'
+if (sharedChangelogScript.exists()) {
+    apply from: sharedChangelogScript
+} else {
+    project.ext.changelog = ''
+    tasks.register('generateChangelog')
+}
 
 task curseforge(type: net.darkhax.curseforgegradle.TaskPublishCurseForge) {
     dependsOn 'generateChangelog'

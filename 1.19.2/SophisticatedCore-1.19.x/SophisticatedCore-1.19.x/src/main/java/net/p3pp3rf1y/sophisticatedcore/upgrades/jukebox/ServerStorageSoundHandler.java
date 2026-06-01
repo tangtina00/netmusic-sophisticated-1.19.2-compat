@@ -12,7 +12,9 @@ import net.minecraftforge.event.TickEvent;
 import net.p3pp3rf1y.sophisticatedcore.network.PacketHandler;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -54,13 +56,13 @@ public class ServerStorageSoundHandler {
 	}
 
 	private static void removeFinished(ServerLevel world, ResourceKey<Level> dim) {
-		worldStorageSoundInfos.get(dim).entrySet().removeIf(entry -> {
-			if (entry.getValue().getFinishTime() <= world.getGameTime()) {
-				entry.getValue().runOnFinished();
-				return true;
+		List<UUID> storageIdsToRemove = new ArrayList<>();
+		worldStorageSoundInfos.get(dim).forEach((storageId, soundInfo) -> {
+			if (soundInfo.getFinishTime() <= world.getGameTime()) {
+				storageIdsToRemove.add(storageId);
 			}
-			return false;
 		});
+		storageIdsToRemove.forEach(storageId -> removeSoundInfo(world, storageId, true));
 	}
 
 	public static void updateKeepAlive(UUID storageUuid, Level world, Vec3 position, Runnable onNoLongerRunning) {

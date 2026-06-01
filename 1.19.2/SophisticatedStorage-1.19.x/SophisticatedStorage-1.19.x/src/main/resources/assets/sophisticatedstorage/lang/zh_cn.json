@@ -141,6 +141,8 @@
   "item.sophisticatedstorage.stonecutter_upgrade.tooltip": "在升级标签页中添加一个切石机",
   "item.sophisticatedstorage.jukebox_upgrade": "唱片机升级",
   "item.sophisticatedstorage.jukebox_upgrade.tooltip": "便携唱片机",
+  "item.sophisticatedstorage.advanced_jukebox_upgrade": "高级唱片机升级",
+  "item.sophisticatedstorage.advanced_jukebox_upgrade.tooltip": "支持更多唱片，提供更多播放选项的便携唱片机",
   "item.sophisticatedstorage.stack_upgrade_tier_1": "堆叠升级T1",
   "item.sophisticatedstorage.stack_upgrade_tier_1.tooltip": "物品堆叠上限×2",
   "item.sophisticatedstorage.stack_upgrade_tier_1_plus": "堆叠升级T1 Plus",
