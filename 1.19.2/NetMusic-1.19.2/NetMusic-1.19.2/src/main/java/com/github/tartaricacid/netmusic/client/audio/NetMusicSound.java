@@ -1,7 +1,9 @@
 package com.github.tartaricacid.netmusic.client.audio;
 
+import com.github.tartaricacid.netmusic.NetMusic;
 import com.github.tartaricacid.netmusic.init.InitSounds;
 import com.github.tartaricacid.netmusic.tileentity.TileEntityMusicPlayer;
+import com.mojang.blaze3d.audio.OggAudioStream;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -11,16 +13,23 @@ import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.SoundBufferLibrary;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import javax.sound.sampled.UnsupportedAudioFileException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URL;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 public class NetMusicSound extends AbstractTickableSoundInstance {
+    public static final ResourceLocation ERROR_SOUND = new ResourceLocation(NetMusic.MOD_ID, "sounds/error.ogg");
+
     private final URL songUrl;
     private final int tickTimes;
     private final BlockPos pos;
@@ -70,15 +79,28 @@ public class NetMusicSound extends AbstractTickableSoundInstance {
         }
     }
 
+    private void errorStop() {
+        this.tick = tickTimes;
+        MutableComponent error = Component.translatable("message.netmusic.music_player.play_error");
+        Minecraft.getInstance().gui.setOverlayMessage(error, false);
+    }
+
     @Override
     public CompletableFuture<AudioStream> getStream(SoundBufferLibrary soundBuffers, Sound sound, boolean looping) {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 return new Mp3AudioStream(this.songUrl);
             } catch (IOException | UnsupportedAudioFileException e) {
-                e.printStackTrace();
+                NetMusic.LOGGER.error("Failed to create audio stream for URL: {}", songUrl, e);
+                Minecraft.getInstance().submit(this::errorStop);
             }
-            return null;
+
+            try {
+                InputStream inputstream = Minecraft.getInstance().getResourceManager().open(ERROR_SOUND);
+                return new OggAudioStream(inputstream);
+            } catch (IOException ioexception) {
+                throw new CompletionException(ioexception);
+            }
         }, Util.backgroundExecutor());
     }
 }
