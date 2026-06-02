@@ -3,6 +3,7 @@ package com.github.tartaricacid.netmusic;
 import com.github.tartaricacid.netmusic.api.NetEaseMusic;
 import com.github.tartaricacid.netmusic.api.WebApi;
 import com.github.tartaricacid.netmusic.compat.sbackpack.SBackpackCompat;
+import com.github.tartaricacid.netmusic.config.ClientConfig;
 import com.github.tartaricacid.netmusic.config.GeneralConfig;
 import com.github.tartaricacid.netmusic.init.InitBlocks;
 import com.github.tartaricacid.netmusic.init.InitContainer;
@@ -29,6 +30,7 @@ public class NetMusic {
         InitSounds.SOUND_EVENTS.register(FMLJavaModLoadingContext.get().getModEventBus());
         InitContainer.CONTAINER_TYPE.register(FMLJavaModLoadingContext.get().getModEventBus());
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, GeneralConfig.init());
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientConfig.init());
 
         SBackpackCompat.register();
     }

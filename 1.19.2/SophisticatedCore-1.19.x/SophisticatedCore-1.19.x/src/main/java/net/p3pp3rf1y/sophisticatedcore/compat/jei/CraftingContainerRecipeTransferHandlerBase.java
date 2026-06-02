@@ -26,13 +26,16 @@ import net.p3pp3rf1y.sophisticatedcore.common.gui.UpgradeContainerBase;
 import net.p3pp3rf1y.sophisticatedcore.network.PacketHandler;
 
 import javax.annotation.Nullable;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -107,6 +110,10 @@ public abstract class CraftingContainerRecipeTransferHandlerBase<C extends Stora
 		List<Integer> inventorySlotIndexes = inventorySlots.stream().map(s -> s.index).sorted().toList();
 
 		if (doTransfer) {
+			Map<Integer, Integer> matchingItems = toMap(transferOperations.results);
+			if (matchingItems == null) {
+				return handlerHelper.createInternalError();
+			}
 			if (!openOrFirstCraftingContainer.isOpen()) {
 				container.getOpenContainer().ifPresent(c -> {
 					c.setIsOpen(false);
@@ -116,7 +123,7 @@ public abstract class CraftingContainerRecipeTransferHandlerBase<C extends Stora
 				container.setOpenTabId(openOrFirstCraftingContainer.getUpgradeContainerId());
 			}
 			TransferRecipeMessage message = new TransferRecipeMessage(
-					toMap(transferOperations.results),
+					matchingItems,
 					craftingSlotIndexes,
 					inventorySlotIndexes,
 					maxTransfer);
@@ -126,11 +133,66 @@ public abstract class CraftingContainerRecipeTransferHandlerBase<C extends Stora
 		return null;
 	}
 
+	@Nullable
 	private Map<Integer, Integer> toMap(List<TransferOperation> transferOperations) {
 		Map<Integer, Integer> ret = new HashMap<>();
-		transferOperations.forEach(to -> ret.put(to.craftingSlotId(), to.inventorySlotId()));
+		for (TransferOperation transferOperation : transferOperations) {
+			SlotMatch slotMatch = getSlotMatch(transferOperation);
+			if (slotMatch == null) {
+				return null;
+			}
+			ret.put(slotMatch.craftingSlotId(), slotMatch.inventorySlotId());
+		}
 		return ret;
 	}
+
+	@Nullable
+	private SlotMatch getSlotMatch(TransferOperation transferOperation) {
+		OptionalInt craftingSlotId = invokeIntAccessor(transferOperation, "craftingSlotId");
+		OptionalInt inventorySlotId = invokeIntAccessor(transferOperation, "inventorySlotId");
+		if (craftingSlotId.isPresent() && inventorySlotId.isPresent()) {
+			return new SlotMatch(craftingSlotId.getAsInt(), inventorySlotId.getAsInt());
+		}
+
+		Slot craftingSlot = invokeSlotAccessor(transferOperation, "craftingSlot");
+		Slot inventorySlot = invokeSlotAccessor(transferOperation, "inventorySlot");
+		if (craftingSlot != null && inventorySlot != null) {
+			return new SlotMatch(craftingSlot.index, inventorySlot.index);
+		}
+
+		SophisticatedCore.LOGGER.error("Unsupported JEI TransferOperation implementation {} with methods [{}]",
+				transferOperation.getClass().getName(),
+				Arrays.stream(transferOperation.getClass().getMethods()).map(Method::getName).distinct().sorted().collect(Collectors.joining(", "))
+		);
+		return null;
+	}
+
+	private OptionalInt invokeIntAccessor(TransferOperation transferOperation, String methodName) {
+		try {
+			Object value = transferOperation.getClass().getMethod(methodName).invoke(transferOperation);
+			return value instanceof Integer integer ? OptionalInt.of(integer) : OptionalInt.empty();
+		} catch (NoSuchMethodException e) {
+			return OptionalInt.empty();
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			SophisticatedCore.LOGGER.error("Failed to read JEI TransferOperation {} accessor", methodName, e);
+			return OptionalInt.empty();
+		}
+	}
+
+	@Nullable
+	private Slot invokeSlotAccessor(TransferOperation transferOperation, String methodName) {
+		try {
+			Object value = transferOperation.getClass().getMethod(methodName).invoke(transferOperation);
+			return value instanceof Slot slot ? slot : null;
+		} catch (NoSuchMethodException e) {
+			return null;
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			SophisticatedCore.LOGGER.error("Failed to read JEI TransferOperation {} accessor", methodName, e);
+			return null;
+		}
+	}
+
+	private record SlotMatch(int craftingSlotId, int inventorySlotId) {}
 
 	private boolean validateTransferInfo(
 			C container,

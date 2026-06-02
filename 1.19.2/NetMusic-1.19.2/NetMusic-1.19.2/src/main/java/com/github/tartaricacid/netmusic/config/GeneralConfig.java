@@ -8,6 +8,9 @@ public class GeneralConfig {
 	public static ForgeConfigSpec.BooleanValue ENABLE_STEREO;
 	public static ForgeConfigSpec.EnumValue<Proxy.Type> PROXY_TYPE;
 	public static ForgeConfigSpec.ConfigValue<String> PROXY_ADDRESS;
+	public static ForgeConfigSpec.BooleanValue ENABLE_PLAYER_LYRICS;
+	public static ForgeConfigSpec.ConfigValue<String> ORIGINAL_PLAYER_LYRICS_COLOR;
+	public static ForgeConfigSpec.ConfigValue<String> TRANSLATED_PLAYER_LYRICS_COLOR;
 
     public static ForgeConfigSpec init() {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -21,6 +24,15 @@ public class GeneralConfig {
 
 		builder.comment("Proxy Address, such as 127.0.0.1:1080, empty is no proxy");
 		PROXY_ADDRESS = builder.define("ProxyAddress", "");
+
+		builder.comment("Whether to enable lyrics display in the music player");
+		ENABLE_PLAYER_LYRICS = builder.define("EnablePlayerLyrics", true);
+
+		builder.comment("The color of the original lyrics in the music player, in #ARGB format");
+		ORIGINAL_PLAYER_LYRICS_COLOR = builder.define("OriginalPlayerLyricsColor", "#FFAAAAAA");
+
+		builder.comment("The color of the translated lyrics in the music player, in #ARGB format");
+		TRANSLATED_PLAYER_LYRICS_COLOR = builder.define("TranslatedPlayerLyricsColor", "#FFFFFFFF");
 
 		builder.pop();
 		return builder.build();

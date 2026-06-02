@@ -23,6 +23,9 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 public class PlayNetMusicDiscMessage {
@@ -31,6 +34,7 @@ public class PlayNetMusicDiscMessage {
 	private static final String LOCAL_FILE_PROTOCOL = "file";
 	private static final String STORAGE_SOUND_HANDLER = "net.p3pp3rf1y.sophisticatedcore.upgrades.jukebox.StorageSoundHandler";
 	private static final String LOGIN_NEED_UTIL = "com.gly091020.NetMusicLoginNeed.NetMusicLoginNeedUtil";
+	private static final ConcurrentMap<UUID, AtomicInteger> PLAY_REQUEST_IDS = new ConcurrentHashMap<>();
 
 	private final boolean blockStorage;
 	private final UUID storageUuid;
@@ -83,26 +87,48 @@ public class PlayNetMusicDiscMessage {
 	public static void handle(PlayNetMusicDiscMessage message, Supplier<NetworkEvent.Context> contextSupplier) {
 		NetworkEvent.Context context = contextSupplier.get();
 		if (context.getDirection().getReceptionSide().isClient()) {
-			context.enqueueWork(() -> CompletableFuture.runAsync(() -> onHandle(message), Util.backgroundExecutor()));
+			context.enqueueWork(() -> {
+				int requestId = nextRequestId(message.storageUuid);
+				StorageMusicDebugLog.log(message.storageUuid, requestId, "packet-handle", "song=" + message.songInfo.songName + ", raw=" + StorageMusicDebugLog.sanitizeUrl(message.songInfo.songUrl));
+				CompletableFuture.runAsync(() -> onHandle(message, requestId), Util.backgroundExecutor());
+			});
 		}
 		context.setPacketHandled(true);
 	}
 
+	public static void cancelStorageSound(UUID storageUuid) {
+		int requestId = nextRequestId(storageUuid);
+		StorageMusicDebugLog.log(storageUuid, requestId, "request-cancel", "pending storage sound cancelled");
+	}
+
+	public static void logStorageSound(UUID storageUuid, String event, String details) {
+		StorageMusicDebugLog.log(storageUuid, event, details);
+	}
+
 	@OnlyIn(Dist.CLIENT)
-	private static void onHandle(PlayNetMusicDiscMessage message) {
+	private static void onHandle(PlayNetMusicDiscMessage message, int requestId) {
+		StorageMusicDebugLog.log(message.storageUuid, requestId, "resolve-start", StorageMusicDebugLog.sanitizeUrl(message.songInfo.songUrl));
 		String url = resolveUrl(message.songInfo.songUrl);
+		if (!isLatestRequest(message.storageUuid, requestId)) {
+			StorageMusicDebugLog.log(message.storageUuid, requestId, "resolve-stale", "newer request exists after resolve");
+			return;
+		}
 		if (url == null || url.equals(ERROR_404)) {
+			StorageMusicDebugLog.log(message.storageUuid, requestId, "resolve-empty", String.valueOf(url));
 			return;
 		}
 		try {
 			URL finalUrl = new URL(url);
 			if (finalUrl.getProtocol().equals(LOCAL_FILE_PROTOCOL) && !new File(finalUrl.toURI()).exists()) {
 				NetMusic.LOGGER.info("File not found: {}", url);
+				StorageMusicDebugLog.log(message.storageUuid, requestId, "local-missing", StorageMusicDebugLog.sanitizeUrl(url));
 				return;
 			}
-			Minecraft.getInstance().submitAsync(() -> play(message, finalUrl));
+			StorageMusicDebugLog.log(message.storageUuid, requestId, "resolve-done", StorageMusicDebugLog.sanitizeUrl(url));
+			Minecraft.getInstance().submitAsync(() -> play(message, finalUrl, requestId));
 		} catch (MalformedURLException | URISyntaxException e) {
 			NetMusic.LOGGER.error("Failed to play NetMusic disc from URL: {}", url, e);
+			StorageMusicDebugLog.log(message.storageUuid, requestId, "resolve-malformed", StorageMusicDebugLog.sanitizeUrl(url));
 		}
 	}
 
@@ -135,39 +161,63 @@ public class PlayNetMusicDiscMessage {
 	}
 
 	@OnlyIn(Dist.CLIENT)
-	private static void play(PlayNetMusicDiscMessage message, URL finalUrl) {
+	private static void play(PlayNetMusicDiscMessage message, URL finalUrl, int requestId) {
+		if (!isLatestRequest(message.storageUuid, requestId)) {
+			StorageMusicDebugLog.log(message.storageUuid, requestId, "play-stale-before-create", "newer request exists");
+			return;
+		}
 		SoundInstance sound;
 		if (message.blockStorage) {
-			sound = new NetMusicBackpackSound(message.pos, null, finalUrl, message.songInfo.songTime);
+			sound = new NetMusicBackpackSound(message.pos, null, finalUrl, message.songInfo.songTime, message.storageUuid, requestId);
 		} else {
 			ClientLevel level = Minecraft.getInstance().level;
 			if (level == null) {
+				StorageMusicDebugLog.log(message.storageUuid, requestId, "play-no-level", "client level is null");
 				return;
 			}
 			Entity entity = level.getEntity(message.entityId);
 			if (entity == null) {
+				StorageMusicDebugLog.log(message.storageUuid, requestId, "play-no-entity", "entityId=" + message.entityId);
 				stopStorageSound(message.storageUuid);
 				return;
 			}
-			sound = new NetMusicBackpackSound(BlockPos.ZERO, entity, finalUrl, message.songInfo.songTime);
+			sound = new NetMusicBackpackSound(BlockPos.ZERO, entity, finalUrl, message.songInfo.songTime, message.storageUuid, requestId);
+		}
+		if (!isLatestRequest(message.storageUuid, requestId)) {
+			StorageMusicDebugLog.log(message.storageUuid, requestId, "play-stale-after-create", "newer request exists");
+			return;
 		}
 		playStorageSound(message.storageUuid, sound);
+		StorageMusicDebugLog.log(message.storageUuid, requestId, "play-submitted", "sound=" + sound.getClass().getName());
 		Minecraft.getInstance().gui.setNowPlaying(Component.literal(message.songInfo.songName));
+	}
+
+	private static int nextRequestId(UUID storageUuid) {
+		return PLAY_REQUEST_IDS.computeIfAbsent(storageUuid, key -> new AtomicInteger()).incrementAndGet();
+	}
+
+	private static boolean isLatestRequest(UUID storageUuid, int requestId) {
+		AtomicInteger currentRequest = PLAY_REQUEST_IDS.get(storageUuid);
+		return currentRequest != null && currentRequest.get() == requestId;
 	}
 
 	private static void playStorageSound(UUID storageUuid, SoundInstance sound) {
 		try {
 			Class.forName(STORAGE_SOUND_HANDLER).getMethod("playStorageSound", UUID.class, SoundInstance.class).invoke(null, storageUuid, sound);
+			StorageMusicDebugLog.log(storageUuid, "storage-reflect-play", "ok");
 		} catch (ReflectiveOperationException e) {
 			NetMusic.LOGGER.error("Failed to hand NetMusic disc sound to Sophisticated Core", unwrap(e));
+			StorageMusicDebugLog.log(storageUuid, "storage-reflect-play-error", unwrap(e).toString());
 		}
 	}
 
 	private static void stopStorageSound(UUID storageUuid) {
 		try {
 			Class.forName(STORAGE_SOUND_HANDLER).getMethod("stopStorageSound", UUID.class).invoke(null, storageUuid);
+			StorageMusicDebugLog.log(storageUuid, "storage-reflect-stop", "ok");
 		} catch (ReflectiveOperationException e) {
 			NetMusic.LOGGER.error("Failed to stop Sophisticated Core storage sound", unwrap(e));
+			StorageMusicDebugLog.log(storageUuid, "storage-reflect-stop-error", unwrap(e).toString());
 		}
 	}
 

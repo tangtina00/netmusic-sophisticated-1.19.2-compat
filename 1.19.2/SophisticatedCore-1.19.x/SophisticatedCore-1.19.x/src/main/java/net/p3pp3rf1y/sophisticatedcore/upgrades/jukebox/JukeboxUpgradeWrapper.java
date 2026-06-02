@@ -144,6 +144,10 @@ public class JukeboxUpgradeWrapper extends UpgradeWrapperBase<JukeboxUpgradeItem
 
 		storageWrapper.getContentsUuid().ifPresent(storageUuid ->
 				DiscHandlerRegistry.findHandler(disc).ifPresent(handler -> {
+					if (isPlaying) {
+						Vec3 position = entityPlaying != null ? entityPlaying.position() : Vec3.atCenterOf(posPlaying);
+						ServerStorageSoundHandler.stopPlayingDisc(serverLevel, position, storageUuid);
+					}
 					if (entityPlaying != null) {
 						handler.playDisc(serverLevel, entityPlaying.position(), storageUuid, disc, entityPlaying.getId(), onFinishedCallback);
 					} else {
@@ -159,6 +163,9 @@ public class JukeboxUpgradeWrapper extends UpgradeWrapperBase<JukeboxUpgradeItem
 	}
 
 	private void onDiscFinished() {
+		if (!isPlaying) {
+			return;
+		}
 		if (getRepeatMode() == RepeatMode.ONE) {
 			playDisc();
 		} else if (getRepeatMode() == RepeatMode.ALL) {
@@ -233,7 +240,30 @@ public class JukeboxUpgradeWrapper extends UpgradeWrapperBase<JukeboxUpgradeItem
 
 	@Override
 	public void onBeforeRemoved() {
+		stopAtLastKnownPosition();
 		removeRenderData();
+	}
+
+	private void stopAtLastKnownPosition() {
+		if (!isPlaying) {
+			return;
+		}
+		Level level = entityPlaying != null ? entityPlaying.level : levelPlaying;
+		if (!(level instanceof ServerLevel serverLevel)) {
+			setIsPlaying(false);
+			playlist.clear();
+			history.clear();
+			return;
+		}
+		Vec3 position = entityPlaying != null ? entityPlaying.position() : posPlaying == null ? Vec3.ZERO : Vec3.atCenterOf(posPlaying);
+		storageWrapper.getContentsUuid().ifPresent(storageUuid ->
+				ServerStorageSoundHandler.stopPlayingDisc(serverLevel, position, storageUuid)
+		);
+		setIsPlaying(false);
+		NBTHelper.removeTag(upgrade, "discFinishTime");
+		NBTHelper.removeTag(upgrade, "discLength");
+		playlist.clear();
+		history.clear();
 	}
 
 	public void next() {

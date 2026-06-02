@@ -1,5 +1,6 @@
 package com.github.tartaricacid.netmusic.tileentity;
 
+import com.github.tartaricacid.netmusic.api.lyric.LyricRecord;
 import com.github.tartaricacid.netmusic.block.BlockMusicPlayer;
 import com.github.tartaricacid.netmusic.init.InitBlocks;
 import com.github.tartaricacid.netmusic.inventory.MusicPlayerInv;
@@ -33,11 +34,13 @@ public class TileEntityMusicPlayer extends BlockEntity {
     private static final String IS_PLAY_TAG = "IsPlay";
     private static final String CURRENT_TIME_TAG = "CurrentTime";
     private static final String SIGNAL_TAG = "RedStoneSignal";
+    private static final int PLAYBACK_GRACE_TICKS = 100;
     private final ItemStackHandler playerInv = new MusicPlayerInv(this);
     private LazyOptional<IItemHandler> playerInvHandler;
     private boolean isPlay = false;
     private int currentTime;
     private boolean hasSignal = false;
+    public @Nullable LyricRecord lyricRecord = null;
 
     public TileEntityMusicPlayer(BlockPos blockPos, BlockState blockState) {
         super(TYPE, blockPos, blockState);
@@ -115,10 +118,10 @@ public class TileEntityMusicPlayer extends BlockEntity {
     }
 
     public void setPlayToClient(ItemMusicCD.SongInfo info) {
-        this.setCurrentTime(info.songTime * 20 + 64);
+        this.setCurrentTime(info.songTime * 20 + PLAYBACK_GRACE_TICKS + 64);
         this.isPlay = true;
         if (level != null && !level.isClientSide) {
-            MusicToClientMessage msg = new MusicToClientMessage(worldPosition, info.songUrl, info.songTime, info.songName);
+            MusicToClientMessage msg = new MusicToClientMessage(worldPosition, info.songUrl, info.songUrl, info.songTime, info.songName);
             NetworkHandler.sendToNearby(level, worldPosition, msg);
         }
     }

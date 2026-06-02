@@ -5,6 +5,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.resources.sounds.TickableSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -12,7 +13,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.LevelEvent;
-import net.p3pp3rf1y.sophisticatedcore.network.PacketHandler;
 
 import java.util.Map;
 import java.util.UUID;
@@ -20,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class StorageSoundHandler {
 	private static final int SOUND_STOP_CHECK_INTERVAL = 10;
+	private static final String NETMUSIC_PLAY_MESSAGE = "com.github.tartaricacid.netmusic.compat.sbackpack.PlayNetMusicDiscMessage";
 
 	private StorageSoundHandler() {}
 
@@ -27,15 +28,25 @@ public class StorageSoundHandler {
 	private static long lastPlaybackChecked = 0;
 
 	public static void playStorageSound(UUID storageUuid, SoundInstance sound) {
-		stopStorageSound(storageUuid);
+		logNetMusic(storageUuid, "storage-play", "type=" + sound.getClass().getName());
+		stopStorageSound(storageUuid, false);
 		storageSounds.put(storageUuid, sound);
 		Minecraft.getInstance().getSoundManager().play(sound);
 	}
 
 	public static void stopStorageSound(UUID storageUuid) {
-		if (storageSounds.containsKey(storageUuid)) {
-			Minecraft.getInstance().getSoundManager().stop(storageSounds.remove(storageUuid));
-			PacketHandler.INSTANCE.sendToServer(new SoundStopNotificationMessage(storageUuid));
+		stopStorageSound(storageUuid, true);
+	}
+
+	private static void stopStorageSound(UUID storageUuid, boolean cancelPending) {
+		logNetMusic(storageUuid, "storage-stop", "cancelPending=" + cancelPending + ", hasSound=" + storageSounds.containsKey(storageUuid));
+		if (cancelPending) {
+			cancelPendingStorageSound(storageUuid);
+		}
+		SoundInstance sound = storageSounds.remove(storageUuid);
+		if (sound != null) {
+			cancelStorageSound(sound);
+			Minecraft.getInstance().getSoundManager().stop(sound);
 		}
 	}
 
@@ -43,12 +54,46 @@ public class StorageSoundHandler {
 		if (!storageSounds.isEmpty() && lastPlaybackChecked < event.level.getGameTime() - SOUND_STOP_CHECK_INTERVAL) {
 			lastPlaybackChecked = event.level.getGameTime();
 			storageSounds.entrySet().removeIf(entry -> {
-				if (!Minecraft.getInstance().getSoundManager().isActive(entry.getValue())) {
-					PacketHandler.INSTANCE.sendToServer(new SoundStopNotificationMessage(entry.getKey()));
-					return true;
+				SoundInstance sound = entry.getValue();
+				if (Minecraft.getInstance().getSoundManager().isActive(sound)) {
+					return false;
 				}
-				return false;
+				boolean remove = !(sound instanceof TickableSoundInstance tickableSound) || tickableSound.isStopped();
+				if (remove) {
+					logNetMusic(entry.getKey(), "storage-remove-inactive", "type=" + sound.getClass().getName());
+				}
+				return remove;
 			});
+		}
+	}
+
+	private static void cancelStorageSound(SoundInstance sound) {
+		try {
+			sound.getClass().getMethod("cancel").invoke(sound);
+		} catch (NoSuchMethodException ignored) {
+			// Vanilla sounds do not expose cancellation; SoundManager.stop handles them.
+		} catch (ReflectiveOperationException ignored) {
+			// Optional compatibility hook only; do not break vanilla disc stopping.
+		}
+	}
+
+	private static void cancelPendingStorageSound(UUID storageUuid) {
+		try {
+			Class.forName(NETMUSIC_PLAY_MESSAGE).getMethod("cancelStorageSound", UUID.class).invoke(null, storageUuid);
+		} catch (ClassNotFoundException | NoSuchMethodException ignored) {
+			// NetMusic is optional.
+		} catch (ReflectiveOperationException ignored) {
+			// Optional compatibility hook only.
+		}
+	}
+
+	private static void logNetMusic(UUID storageUuid, String event, String details) {
+		try {
+			Class.forName(NETMUSIC_PLAY_MESSAGE).getMethod("logStorageSound", UUID.class, String.class, String.class).invoke(null, storageUuid, event, details);
+		} catch (ClassNotFoundException | NoSuchMethodException ignored) {
+			// NetMusic is optional.
+		} catch (ReflectiveOperationException ignored) {
+			// Optional debug hook only.
 		}
 	}
 
@@ -71,6 +116,11 @@ public class StorageSoundHandler {
 
 	@SuppressWarnings({"unused", "java:S1172"}) // needs to be here for addListener to recognize which event this method should be subscribed to
 	public static void onWorldUnload(LevelEvent.Unload evt) {
+		storageSounds.keySet().forEach(storageUuid -> logNetMusic(storageUuid, "storage-world-unload", "stopping sound"));
+		storageSounds.values().forEach(sound -> {
+			cancelStorageSound(sound);
+			Minecraft.getInstance().getSoundManager().stop(sound);
+		});
 		storageSounds.clear();
 		lastPlaybackChecked = 0;
 	}

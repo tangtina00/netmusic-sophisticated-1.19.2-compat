@@ -16,6 +16,7 @@ import java.util.UUID;
 public class NetMusicDiscHandler implements InvocationHandler {
 	private static final String PACKET_HANDLER = "net.p3pp3rf1y.sophisticatedcore.network.PacketHandler";
 	private static final String SERVER_STORAGE_SOUND_HANDLER = "net.p3pp3rf1y.sophisticatedcore.upgrades.jukebox.ServerStorageSoundHandler";
+	private static final int PLAYBACK_GRACE_TICKS = 100;
 
 	@Override
 	public Object invoke(Object proxy, Method method, Object[] args) throws ReflectiveOperationException {
@@ -60,7 +61,7 @@ public class NetMusicDiscHandler implements InvocationHandler {
 	}
 
 	private int getMusicLengthInTicks(ItemMusicCD.SongInfo songInfo) {
-		return songInfo.songTime * 20;
+		return songInfo.songTime * 20 + PLAYBACK_GRACE_TICKS;
 	}
 
 	private Optional<ItemStack> getRandomDisc(RandomSource randomSource) {
