@@ -16,6 +16,17 @@ This repository is not an official NetMusic or Sophisticated project. Please do 
 
 Optional: install `net_music_login_need-1.19.2-0.3` for member/VIP song playback support.
 
+## Source Layout
+
+This repository tracks only the modified 1.19.2 source trees corresponding to the four released jars:
+
+- `1.19.2/NetMusic-1.19.2/NetMusic-1.19.2/`
+- `1.19.2/SophisticatedCore-1.19.x/SophisticatedCore-1.19.x/`
+- `1.19.2/SophisticatedBackpacks-1.19.x/SophisticatedBackpacks-1.19.x/`
+- `1.19.2/SophisticatedStorage-1.19.x/SophisticatedStorage-1.19.x/`
+
+The 1.20.1 reference source and `net_music_login_need` files are kept only as local development references and are not part of this repository's published source.
+
 ## Main Changes
 
 - Allows NetMusic discs to play through Sophisticated jukebox upgrades.

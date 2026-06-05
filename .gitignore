@@ -11,9 +11,9 @@ netmusic-storage-debug/
 # Packaged mods and local dependency jars / 打包后的模组与本地依赖 jar
 *.jar
 !**/gradle/wrapper/gradle-wrapper.jar
-!1.20.1/NetMusic-1.20/NetMusic-1.20/libs/*.jar
 
 # Optional reference dependency kept locally only / 仅本地保留的可选参考依赖
+1.20.1/
 1.19.2/NetMusicLoginNeed-1.19.2/
 1.19.2/net_music_login_need-1.19.2-0.3.jar
 1.20.1/NetMusicLoginNeed-master/

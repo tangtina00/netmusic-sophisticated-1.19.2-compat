@@ -1,6 +1,0 @@
-{
-    "parent": "minecraft:block/cube_all",
-    "textures": {
-        "all": "sophisticatedstorage:block/warped_storage_connector"
-    }
-}

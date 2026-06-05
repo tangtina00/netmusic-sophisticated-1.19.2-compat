@@ -16,6 +16,17 @@
 
 可选：安装 `net_music_login_need-1.19.2-0.3` 可支持会员/VIP 歌曲播放。
 
+## 源码结构
+
+本仓库只跟踪本次发布四个 jar 对应的 1.19.2 修改版源码：
+
+- `1.19.2/NetMusic-1.19.2/NetMusic-1.19.2/`
+- `1.19.2/SophisticatedCore-1.19.x/SophisticatedCore-1.19.x/`
+- `1.19.2/SophisticatedBackpacks-1.19.x/SophisticatedBackpacks-1.19.x/`
+- `1.19.2/SophisticatedStorage-1.19.x/SophisticatedStorage-1.19.x/`
+
+1.20.1 参考源码和 `net_music_login_need` 相关文件仅作为本地开发参考保留，不属于本仓库发布源码。
+
 ## 主要改动
 
 - 让 NetMusic 唱片可以放入 Sophisticated 唱片机升级中播放。
