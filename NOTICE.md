@@ -46,6 +46,8 @@ SophisticatedCore、SophisticatedBackpacks、SophisticatedStorage 均随源码�
 - 发布 jar 时提供对应源码。
 - 不对接收者施加 GPLv3 之外的额外限制。
 
+---
+
 # Third-Party Source and License Notice
 
 This repository is an unofficial compatibility patch workspace. It contains modified source from the following projects. All original copyrights remain with their respective authors.
@@ -61,7 +63,7 @@ This repository is an unofficial compatibility patch workspace. It contains modi
 
 ## NetMusic - MIT
 
-NetMusic declares MIT in its `mods.toml`. The MIT License text is included above.
+NetMusic declares MIT in its `mods.toml`. The MIT License text is included in the Chinese section above.
 
 ## Sophisticated Projects - GPLv3
 

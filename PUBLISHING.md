@@ -2,10 +2,6 @@
 
 本文档记录本仓库的标准发布流程。它面向维护者，不是玩家安装说明。
 
-# Publishing Workflow
-
-This document records the standard release workflow for this repository. It is intended for maintainers, not end-user installation.
-
 ## 1. 检查本地状态
 
 发布前确认工作区干净：
@@ -17,17 +13,6 @@ git log --oneline --decorate --graph --max-count=10
 
 `git status` 应只显示当前分支，不应有未提交改动。
 
-## 1. Check Local State
-
-Before publishing, make sure the working tree is clean:
-
-```powershell
-git status --short --branch
-git log --oneline --decorate --graph --max-count=10
-```
-
-`git status` should show only the current branch and no uncommitted changes.
-
 ## 2. 绑定 GitHub 远程仓库
 
 本地 Git 用户信息和远程仓库是两件事。即使已经配置过 GitHub 凭据，这个仓库仍然需要绑定一次 `origin`。
@@ -38,22 +23,6 @@ git remote -v
 ```
 
 如果 `origin` 已存在但地址不对，使用：
-
-```powershell
-git remote set-url origin https://github.com/tangtina00/netmusic-sophisticated-1.19.2-compat.git
-git remote -v
-```
-
-## 2. Configure the GitHub Remote
-
-Git user identity and a repository remote are separate concepts. Even if GitHub credentials are already configured, this repository still needs an `origin` remote.
-
-```powershell
-git remote add origin https://github.com/tangtina00/netmusic-sophisticated-1.19.2-compat.git
-git remote -v
-```
-
-If `origin` already exists but points to the wrong URL, use:
 
 ```powershell
 git remote set-url origin https://github.com/tangtina00/netmusic-sophisticated-1.19.2-compat.git
@@ -74,20 +43,6 @@ git push -u origin main
 git push
 ```
 
-## 3. Push main
-
-First push:
-
-```powershell
-git push -u origin main
-```
-
-`-u` sets local `main` to track remote `origin/main`. Later pushes can use:
-
-```powershell
-git push
-```
-
 ## 4. 打 tag
 
 Release 必须对应一个明确的源码快照。使用 annotated tag：
@@ -98,21 +53,6 @@ git push origin v1.19.2-compat.0.5
 ```
 
 查看已有 tag：
-
-```powershell
-git tag --list --sort=-creatordate
-```
-
-## 4. Create a Tag
-
-Every release must point to a clear source snapshot. Use an annotated tag:
-
-```powershell
-git tag -a v1.19.2-compat.0.5 -m "Release v1.19.2-compat.0.5"
-git push origin v1.19.2-compat.0.5
-```
-
-List existing tags:
 
 ```powershell
 git tag --list --sort=-creatordate
@@ -140,34 +80,6 @@ v1.19.2-compat.0.5 - NetMusic x Sophisticated Jukebox Compatibility Patch
 ```
 
 上传以下四个 jar：
-
-- `netmusic-1.19.2-1.1.3-all.jar`
-- `sophisticatedcore-1.19.2-0.6.4.605.jar`
-- `sophisticatedbackpacks-1.19.2-3.20.2.1035.jar`
-- `sophisticatedstorage-1.19.2-0.9.8.1573.jar`
-
-## 5. Create a GitHub Release
-
-On GitHub, open:
-
-```text
-Releases -> Draft a new release
-```
-
-Select tag:
-
-```text
-v1.19.2-compat.0.5
-```
-
-Title:
-
-```text
-v1.19.2-compat.0.5 - 网络音乐 x 精妙唱片机兼容补丁
-v1.19.2-compat.0.5 - NetMusic x Sophisticated Jukebox Compatibility Patch
-```
-
-Upload these four jars:
 
 - `netmusic-1.19.2-1.1.3-all.jar`
 - `sophisticatedcore-1.19.2-0.6.4.605.jar`
@@ -222,10 +134,6 @@ Installation:
 - Optional: install net_music_login_need-1.19.2-0.3 for member/VIP song playback support.
 ```
 
-## 6. Release Notes Template
-
-Use the bilingual template above when drafting a GitHub Release.
-
 ## 7. 后续开发分支
 
 首次发布后建议创建 `dev` 分支：
@@ -240,6 +148,100 @@ git push -u origin dev
 - `main`：只放发布版本。
 - `dev`：日常开发。
 - `feature/<name>`：较大的单项功能。
+
+---
+
+# Publishing Workflow
+
+This document records the standard release workflow for this repository. It is intended for maintainers, not end-user installation.
+
+## 1. Check Local State
+
+Before publishing, make sure the working tree is clean:
+
+```powershell
+git status --short --branch
+git log --oneline --decorate --graph --max-count=10
+```
+
+`git status` should show only the current branch and no uncommitted changes.
+
+## 2. Configure the GitHub Remote
+
+Git user identity and a repository remote are separate concepts. Even if GitHub credentials are already configured, this repository still needs an `origin` remote.
+
+```powershell
+git remote add origin https://github.com/tangtina00/netmusic-sophisticated-1.19.2-compat.git
+git remote -v
+```
+
+If `origin` already exists but points to the wrong URL, use:
+
+```powershell
+git remote set-url origin https://github.com/tangtina00/netmusic-sophisticated-1.19.2-compat.git
+git remote -v
+```
+
+## 3. Push main
+
+First push:
+
+```powershell
+git push -u origin main
+```
+
+`-u` sets local `main` to track remote `origin/main`. Later pushes can use:
+
+```powershell
+git push
+```
+
+## 4. Create a Tag
+
+Every release must point to a clear source snapshot. Use an annotated tag:
+
+```powershell
+git tag -a v1.19.2-compat.0.5 -m "Release v1.19.2-compat.0.5"
+git push origin v1.19.2-compat.0.5
+```
+
+List existing tags:
+
+```powershell
+git tag --list --sort=-creatordate
+```
+
+## 5. Create a GitHub Release
+
+On GitHub, open:
+
+```text
+Releases -> Draft a new release
+```
+
+Select tag:
+
+```text
+v1.19.2-compat.0.5
+```
+
+Title:
+
+```text
+v1.19.2-compat.0.5 - 网络音乐 x 精妙唱片机兼容补丁
+v1.19.2-compat.0.5 - NetMusic x Sophisticated Jukebox Compatibility Patch
+```
+
+Upload these four jars:
+
+- `netmusic-1.19.2-1.1.3-all.jar`
+- `sophisticatedcore-1.19.2-0.6.4.605.jar`
+- `sophisticatedbackpacks-1.19.2-3.20.2.1035.jar`
+- `sophisticatedstorage-1.19.2-0.9.8.1573.jar`
+
+## 6. Release Notes Template
+
+Use the bilingual template in the Chinese section above when drafting a GitHub Release.
 
 ## 7. Future Development Branches
 
