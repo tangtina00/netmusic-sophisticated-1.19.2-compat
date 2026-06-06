@@ -20,10 +20,10 @@ Optional: install `net_music_login_need-1.19.2-0.3` for member/VIP song playback
 
 This repository tracks only the modified 1.19.2 source trees corresponding to the four released jars:
 
-- `1.19.2/NetMusic-1.19.2/NetMusic-1.19.2/`
-- `1.19.2/SophisticatedCore-1.19.x/SophisticatedCore-1.19.x/`
-- `1.19.2/SophisticatedBackpacks-1.19.x/SophisticatedBackpacks-1.19.x/`
-- `1.19.2/SophisticatedStorage-1.19.x/SophisticatedStorage-1.19.x/`
+- `1.19.2/NetMusic-1.19.2/`
+- `1.19.2/SophisticatedCore-1.19.x/`
+- `1.19.2/SophisticatedBackpacks-1.19.x/`
+- `1.19.2/SophisticatedStorage-1.19.x/`
 
 The 1.20.1 reference source and `net_music_login_need` files are kept only as local development references and are not part of this repository's published source.
 
@@ -54,14 +54,14 @@ Use JDK 17. Sophisticated projects append the build number from `GITHUB_RUN_NUMB
 NetMusic:
 
 ```powershell
-cd 1.19.2\NetMusic-1.19.2\NetMusic-1.19.2
+cd 1.19.2\NetMusic-1.19.2
 .\gradlew.bat assemble
 ```
 
 SophisticatedCore:
 
 ```powershell
-cd 1.19.2\SophisticatedCore-1.19.x\SophisticatedCore-1.19.x
+cd 1.19.2\SophisticatedCore-1.19.x
 $env:GITHUB_RUN_NUMBER='605'
 .\gradlew.bat assemble
 ```
@@ -69,7 +69,7 @@ $env:GITHUB_RUN_NUMBER='605'
 SophisticatedBackpacks:
 
 ```powershell
-cd 1.19.2\SophisticatedBackpacks-1.19.x\SophisticatedBackpacks-1.19.x
+cd 1.19.2\SophisticatedBackpacks-1.19.x
 $env:GITHUB_RUN_NUMBER='1035'
 .\gradlew.bat assemble
 ```
@@ -77,7 +77,7 @@ $env:GITHUB_RUN_NUMBER='1035'
 SophisticatedStorage:
 
 ```powershell
-cd 1.19.2\SophisticatedStorage-1.19.x\SophisticatedStorage-1.19.x
+cd 1.19.2\SophisticatedStorage-1.19.x
 $env:GITHUB_RUN_NUMBER='1573'
 .\gradlew.bat assemble
 ```

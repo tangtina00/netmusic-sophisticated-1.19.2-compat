@@ -20,10 +20,10 @@
 
 本仓库只跟踪本次发布四个 jar 对应的 1.19.2 修改版源码：
 
-- `1.19.2/NetMusic-1.19.2/NetMusic-1.19.2/`
-- `1.19.2/SophisticatedCore-1.19.x/SophisticatedCore-1.19.x/`
-- `1.19.2/SophisticatedBackpacks-1.19.x/SophisticatedBackpacks-1.19.x/`
-- `1.19.2/SophisticatedStorage-1.19.x/SophisticatedStorage-1.19.x/`
+- `1.19.2/NetMusic-1.19.2/`
+- `1.19.2/SophisticatedCore-1.19.x/`
+- `1.19.2/SophisticatedBackpacks-1.19.x/`
+- `1.19.2/SophisticatedStorage-1.19.x/`
 
 1.20.1 参考源码和 `net_music_login_need` 相关文件仅作为本地开发参考保留，不属于本仓库发布源码。
 
@@ -54,14 +54,14 @@
 NetMusic：
 
 ```powershell
-cd 1.19.2\NetMusic-1.19.2\NetMusic-1.19.2
+cd 1.19.2\NetMusic-1.19.2
 .\gradlew.bat assemble
 ```
 
 SophisticatedCore：
 
 ```powershell
-cd 1.19.2\SophisticatedCore-1.19.x\SophisticatedCore-1.19.x
+cd 1.19.2\SophisticatedCore-1.19.x
 $env:GITHUB_RUN_NUMBER='605'
 .\gradlew.bat assemble
 ```
@@ -69,7 +69,7 @@ $env:GITHUB_RUN_NUMBER='605'
 SophisticatedBackpacks：
 
 ```powershell
-cd 1.19.2\SophisticatedBackpacks-1.19.x\SophisticatedBackpacks-1.19.x
+cd 1.19.2\SophisticatedBackpacks-1.19.x
 $env:GITHUB_RUN_NUMBER='1035'
 .\gradlew.bat assemble
 ```
@@ -77,7 +77,7 @@ $env:GITHUB_RUN_NUMBER='1035'
 SophisticatedStorage：
 
 ```powershell
-cd 1.19.2\SophisticatedStorage-1.19.x\SophisticatedStorage-1.19.x
+cd 1.19.2\SophisticatedStorage-1.19.x
 $env:GITHUB_RUN_NUMBER='1573'
 .\gradlew.bat assemble
 ```

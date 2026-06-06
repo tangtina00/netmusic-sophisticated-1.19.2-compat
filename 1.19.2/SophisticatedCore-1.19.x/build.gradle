@@ -23,19 +23,12 @@ plugins {
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'org.parchmentmc.librarian.forgegradle'
 apply plugin: 'idea'
-apply plugin: 'eclipse'
-
-if (findProject(':SophisticatedCore') != null) {
-    evaluationDependsOn(':SophisticatedCore')
-}
 
 repositories {
-    mavenLocal()
     mavenCentral()
     maven { url "https://maven.theillusivec4.top/" }
     maven { url "https://maven.tterrag.com/" }
     maven { url = "https://modmaven.dev/" }
-    maven { url "https://minecraft.curseforge.com/api/maven/" }
     maven {
         url "https://www.cursemaven.com"
         content {
@@ -43,17 +36,6 @@ repositories {
         }
     }
     maven { url "https://maven.blamejared.com/" }
-    maven {
-        name = "GitHubPackages"
-        url = uri("https://maven.pkg.github.com/p3pp3rf1y/sophisticatedcore")
-        credentials {
-            username = System.getenv("GITHUB_ACTOR")
-            password = System.getenv("GITHUB_TOKEN")
-        }
-        content {
-            includeModule("net.p3pp3rf1y", "sophisticatedcore")
-        }
-    }
 }
 
 group = mod_group_id
@@ -73,7 +55,7 @@ minecraft {
             property "mixin.env.disableRefMap", "true"
             //property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
             mods {
-                sophisticatedbackpacks {
+                sophisticatedcore {
                     source sourceSets.main
                 }
             }
@@ -85,7 +67,7 @@ minecraft {
             //property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
             workingDirectory project.file('run')
             mods {
-                sophisticatedbackpacks {
+                sophisticatedcore {
                     source sourceSets.main
                 }
             }
@@ -97,18 +79,12 @@ minecraft {
             property "mixin.env.disableRefMap", "true"
             //property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
             workingDirectory project.file('run')
-            args '--mod', 'sophisticatedbackpacks', '--flat', '--all', '--output', file('src/generated/resources/')
-
             mods {
-                if (findProject(':SophisticatedCore') != null) {
-                    SophisticatedCore {
-                        source project(':SophisticatedCore').sourceSets.main
-                    }
-                }
-                sophisticatedbackpacks {
+                sophisticatedcore {
                     source sourceSets.main
                 }
             }
+            args '--mod', 'sophisticatedcore', '--all', '--output', file('src/generated/resources/')
         }
     }
 }
@@ -120,42 +96,32 @@ sourceSets.main.resources {
 dependencies {
     minecraft "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
 
-    if (findProject(':SophisticatedCore') != null) {
-        implementation project(':SophisticatedCore')
-    } else {
-        compileOnly fg.deobf("net.p3pp3rf1y:sophisticatedcore:${sc_version}") {
-            transitive = false
-        }
-        runtimeOnly fg.deobf("net.p3pp3rf1y:sophisticatedcore:${sc_version}") {
-            transitive = false
-        }
-        testImplementation fg.deobf("net.p3pp3rf1y:sophisticatedcore:${sc_version}") {
-            transitive = false
-        }
-    }
-
     compileOnly fg.deobf("mezz.jei:jei-${jei_mc_version}:${jei_version}")
     runtimeOnly fg.deobf("mezz.jei:jei-${jei_mc_version}:${jei_version}")
-    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}:api")
-    runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
-    compileOnly fg.deobf("vazkii.botania:Botania:${botania_version}:api")
-    runtimeOnly fg.deobf("vazkii.botania:Botania:${botania_version}")
-    compileOnly fg.deobf("vazkii.patchouli:Patchouli:${patchouli_version}:api")
-    runtimeOnly fg.deobf("vazkii.patchouli:Patchouli:${patchouli_version}")
-    compileOnly fg.deobf("curse.maven:balm-531761:${balm_cf_file_id}")
     compileOnly fg.deobf("curse.maven:craftingtweaks-233071:${crafting_tweaks_cf_file_id}")
+    runtimeOnly fg.deobf("curse.maven:craftingtweaks-233071:${crafting_tweaks_cf_file_id}")
     compileOnly fg.deobf("curse.maven:balm-531761:${balm_cf_file_id}")
+    runtimeOnly fg.deobf("curse.maven:balm-531761:${balm_cf_file_id}")
+    compileOnly fg.deobf("curse.maven:autoreglib-250363:${autoreglib_cf_file_id}")
+    compileOnly fg.deobf("curse.maven:quark-243121:${quark_cf_file_id}")
     compileOnly fg.deobf("curse.maven:chipped-456956:${chipped_cf_file_id}")
-    runtimeOnly fg.deobf("curse.maven:chipped-456956:${chipped_cf_file_id}")
     compileOnly fg.deobf("curse.maven:ctm-267602:${ctm_cf_file_id}")
-    runtimeOnly fg.deobf("curse.maven:ctm-267602:${ctm_cf_file_id}")
     compileOnly fg.deobf("curse.maven:resourcefullib-570073:${resourcefullib_cf_file_id}")
-    runtimeOnly fg.deobf("curse.maven:resourcefullib-570073:${resourcefullib_cf_file_id}")
+    //runtimeOnly fg.deobf("curse.maven:balm-531761:${balm_cf_file_id}")
+
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.9.+'
+    testImplementation 'org.junit.jupiter:junit-jupiter-params:5.9.+'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.9.+'
+    testImplementation "org.mockito:mockito-core:5.1.+"
 }
 
 test {
-    useTestNG()
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed"
+    }
 }
+
 
 task generateSources(type: Copy) {
     from 'src/replaceme/java'
@@ -169,7 +135,7 @@ jar {
     }
 
     manifest {
-        attributes(["Specification-Title"     : "sophisticatedbackpacks",
+        attributes(["Specification-Title"     : "sophisticatedcore",
                     "Specification-Vendor"    : "p3pp3rf1y",
                     "Specification-Version"   : "1",
                     "Implementation-Title"    : project.name,
@@ -217,7 +183,7 @@ sonar {
     }
 }
 
-def sharedChangelogScript = file('../../MultiWorkspace1.20.1/gradle/changelog.gradle')
+def sharedChangelogScript = file('../MultiWorkspace1.20.1/gradle/changelog.gradle')
 if (sharedChangelogScript.exists()) {
     apply from: sharedChangelogScript
 } else {
@@ -237,11 +203,6 @@ task curseforge(type: net.darkhax.curseforgegradle.TaskPublishCurseForge) {
     "${release_versions}".split(',').each {
         mainFile.addGameVersion("${it}")
     }
-    mainFile.addRequirement('sophisticated-core')
-    mainFile.addOptional('jei')
-    mainFile.addOptional('curios')
-    mainFile.addOptional('crafting-tweaks')
-    mainFile.addOptional('chipped')
     onlyIf { !project.ext.changelog.isEmpty() }
 }
 
@@ -252,13 +213,6 @@ modrinth {
     uploadFile = jar
     gameVersions = "${release_versions}".split(',').collect { e -> e }
     loaders = ["forge"]
-    dependencies {
-        required.project "sophisticated-core"
-        optional.project "jei"
-        optional.project "crafting-tweaks"
-        optional.project "curios"
-        optional.project "chipped"
-    }
     changelog = provider {
         project.ext.changelog
     }
